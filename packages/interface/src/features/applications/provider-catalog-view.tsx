@@ -19,7 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { WorkspaceHeader } from "@/components/workspace";
+import { InlineNotice, WorkspaceHeader } from "@/components/workspace";
 import { SearchInput } from "@/components/search-input";
 import { ServiceIcon } from "@/components/service-icon";
 import { FormField } from "@/components/form-field";
@@ -443,12 +443,7 @@ function APIKeyDialog({
               />
             </FormField>
             {error && (
-              <p
-                className="text-[11.5px] text-red-600 dark:text-red-400"
-                role="alert"
-              >
-                {error}
-              </p>
+              <InlineNotice tone="error">{error}</InlineNotice>
             )}
             <DialogFooter>
               <Button
@@ -604,12 +599,7 @@ function ProviderDialog({
               />
             </FormField>
             {error && (
-              <p
-                className="text-[11.5px] text-red-600 dark:text-red-400"
-                role="alert"
-              >
-                {error}
-              </p>
+              <InlineNotice tone="error">{error}</InlineNotice>
             )}
             <DialogFooter>
               <Button

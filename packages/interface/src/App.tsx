@@ -207,16 +207,15 @@ function Workspace() {
         aria-busy={routePending}
       >
         {hostError && (
-          <InlineNotice tone="error">
+          <InlineNotice
+            tone="error"
+            action={
+              <Button size="xs" variant="outline" onClick={retry}>
+                {t("Retry", "重试")}
+              </Button>
+            }
+          >
             {hostError}
-            <Button
-              size="xs"
-              variant="outline"
-              className="ml-3"
-              onClick={retry}
-            >
-              {t("Retry", "重试")}
-            </Button>
           </InlineNotice>
         )}
         <div className="min-h-0 flex-1">

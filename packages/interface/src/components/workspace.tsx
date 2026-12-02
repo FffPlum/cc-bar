@@ -7,6 +7,12 @@ import {
   type ReactNode,
 } from "react";
 import { Switch } from "@/components/ui/switch";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -237,27 +243,28 @@ export function ErrorState({
   onRetry,
   retryLabel,
 }: {
-  title: string;
+  title: ReactNode;
   message: string;
   onRetry?: () => void;
   retryLabel?: string;
 }) {
   const t = useTranslation();
   return (
-    <div
-      role="alert"
-      className="flex min-h-52 flex-col items-center justify-center gap-3 p-8 text-center"
-    >
-      <AlertTriangle className="size-6 text-orange-600 dark:text-orange-400" />
-      <h1 className="text-[15px] font-semibold">{title}</h1>
-      <p className="max-w-lg whitespace-pre-wrap text-[12px] leading-relaxed text-muted-foreground">
+    <div className="flex min-h-52 items-center justify-center p-8">
+      <InlineNotice
+        tone="error"
+        title={title}
+        className="max-w-lg p-4"
+        action={
+          onRetry && (
+            <Button size="sm" onClick={onRetry} variant="outline">
+              {retryLabel ?? t("Retry", "重试")}
+            </Button>
+          )
+        }
+      >
         {message}
-      </p>
-      {onRetry && (
-        <Button onClick={onRetry} variant="outline">
-          {retryLabel ?? t("Retry", "重试")}
-        </Button>
-      )}
+      </InlineNotice>
     </div>
   );
 }
@@ -265,23 +272,38 @@ export function ErrorState({
 export function InlineNotice({
   children,
   tone = "warning",
+  title,
+  action,
+  className,
 }: {
   children: ReactNode;
   tone?: "warning" | "error" | "info";
+  title?: ReactNode;
+  action?: ReactNode;
+  className?: string;
 }) {
   return (
-    <div
+    <Alert
       className={cn(
-        "flex items-start gap-2 px-4 py-2 text-[11.5px]",
+        "px-4 py-2",
         tone === "info"
-          ? "bg-blue-500/[0.08] text-blue-700 dark:text-blue-300"
-          : "bg-orange-500/[0.08] text-orange-700 dark:text-orange-300",
+          ? "border-blue-500/20 bg-blue-500/[0.08] text-blue-700 dark:text-blue-300"
+          : "border-orange-500/20 bg-orange-500/[0.08] text-orange-700 dark:text-orange-300",
+        className,
       )}
       role={tone === "error" ? "alert" : "status"}
     >
-      <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
+      <AlertTriangle aria-hidden="true" />
+      {title && (
+        <AlertTitle className="text-[13px] font-semibold leading-5">
+          {title}
+        </AlertTitle>
+      )}
+      <AlertDescription className="whitespace-pre-wrap text-[11.5px] leading-5 text-inherit">
+        {children}
+      </AlertDescription>
+      {action && <AlertAction>{action}</AlertAction>}
+    </Alert>
   );
 }
 

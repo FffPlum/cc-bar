@@ -25,6 +25,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { InlineNotice } from "@/components/workspace";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
@@ -201,12 +202,9 @@ export function QuotaPage() {
             </div>
           )}
           {(operationError || resource.data?.operationError) && (
-            <p
-              className="text-[11.5px] text-orange-600 dark:text-orange-400"
-              role="alert"
-            >
+            <InlineNotice tone="error">
               {operationError ?? resource.data?.operationError}
-            </p>
+            </InlineNotice>
           )}
           <ResourceFeedback
             {...resource}
