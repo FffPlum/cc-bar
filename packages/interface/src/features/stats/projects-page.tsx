@@ -10,7 +10,7 @@ import type {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ProjectUsageShare } from "@/features/stats/project-usage-share";
-import { EmptyState, KpiCard, Panel } from "@/components/workspace";
+import { EmptyState, InlineNotice, KpiCard, Panel } from "@/components/workspace";
 import { ResourceFeedback } from "@/components/resource-feedback";
 import { SearchInput } from "@/components/search-input";
 import { SelectField } from "@/components/select-field";
@@ -381,9 +381,7 @@ function ProjectDetailView({
   return (
     <div className="p-5">
       {revealError && (
-        <p role="alert" className="pb-3 text-xs text-red-600">
-          {revealError}
-        </p>
+        <InlineNotice tone="error" className="mb-3">{revealError}</InlineNotice>
       )}
       <div className="@container">
         <section className="flex flex-col gap-3 pb-3">

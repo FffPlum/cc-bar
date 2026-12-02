@@ -193,13 +193,10 @@ function BootstrapFeedback({
   if (error)
     return (
       <ErrorState
-        title={t("CCBar couldn’t load the main window", "主窗口暂时无法加载")}
-        message={
-          t(
-            "The app’s data service didn’t respond. Close and reopen the window, or restart CCBar and try again.",
-            "应用数据服务没有响应。请关闭后重新打开窗口，或重启 CCBar 再试。",
-          ) + `\n\n${error}`
+        title={
+          <h1>{t("CCBar couldn’t load the main window", "主窗口暂时无法加载")}</h1>
         }
+        message={error}
         onRetry={onRetry}
       />
     );

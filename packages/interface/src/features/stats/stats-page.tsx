@@ -158,7 +158,19 @@ export function StatsPage() {
       />
       {refreshError && <InlineNotice tone="error">{refreshError}</InlineNotice>}
       {overview.data?.status.historyNotice && (
-        <InlineNotice>
+        <InlineNotice
+          action={
+            overview.data.status.historyNotice.canOpenSettings && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void navigate({ page: "settings" })}
+              >
+                {t("Open Settings", "打开设置")}
+              </Button>
+            )
+          }
+        >
           <span title={overview.data.status.error ?? undefined}>
             {overview.data.status.historyNotice.message}
             {overview.data.status.historyNotice.restoredAt && (
@@ -173,15 +185,6 @@ export function StatsPage() {
               </span>
             )}
           </span>
-          {overview.data.status.historyNotice.canOpenSettings && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => void navigate({ page: "settings" })}
-            >
-              {t("Open Settings", "打开设置")}
-            </Button>
-          )}
         </InlineNotice>
       )}
       <div className="min-h-0 flex-1">

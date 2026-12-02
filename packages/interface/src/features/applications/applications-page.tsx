@@ -9,7 +9,7 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
-import { EmptyState } from "@/components/workspace";
+import { EmptyState, InlineNotice } from "@/components/workspace";
 import { PageHeader } from "@/components/page-header";
 import { ResourceFeedback } from "@/components/resource-feedback";
 import { SearchInput } from "@/components/search-input";
@@ -103,12 +103,9 @@ export function ApplicationsPage() {
         />
         <ApplicationManagementFeedback management={management} />
         {(operationError || visibility.error || visibility.data?.error) && (
-          <p
-            role="alert"
-            className="text-[12px] text-orange-600 dark:text-orange-400"
-          >
+          <InlineNotice tone="error">
             {operationError ?? visibility.error ?? visibility.data?.error}
-          </p>
+          </InlineNotice>
         )}
         <ResourceFeedback
           {...management.resource}

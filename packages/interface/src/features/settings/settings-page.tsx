@@ -14,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { PageHeader } from "@/components/page-header";
-import { SettingsGroup, SettingsRow } from "@/components/workspace";
+import { InlineNotice, SettingsGroup, SettingsRow } from "@/components/workspace";
 import { SelectField } from "@/components/select-field";
 import { PendingButton } from "@/components/pending-button";
 import { BrandColorEditor } from "@/features/settings/brand-color-editor";
@@ -92,12 +92,7 @@ export function SettingsPage({ section }: { section: SettingsSection }) {
         }
       />
       {error && (
-        <p
-          className="mx-9 mt-3 text-[11.5px] text-red-600 dark:text-red-400"
-          role="alert"
-        >
-          {error}
-        </p>
+        <InlineNotice tone="error" className="mx-9 mt-3 w-auto">{error}</InlineNotice>
       )}
       {message && (
         <p
@@ -408,9 +403,7 @@ function AppearanceSettings({
               {settings.data.piTimingGuide.instructions}
             </div>
             {guideError && (
-              <p role="alert" className="text-xs text-red-600">
-                {guideError}
-              </p>
+              <InlineNotice tone="error">{guideError}</InlineNotice>
             )}
             <DialogFooter>
               <Button variant="outline" onClick={() => setGuideOpen(false)}>

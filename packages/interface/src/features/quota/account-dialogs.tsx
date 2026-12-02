@@ -23,7 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { FormField } from "@/components/form-field";
 import { SelectField } from "@/components/select-field";
 import { PendingButton } from "@/components/pending-button";
-import { PrivacyText } from "@/components/workspace";
+import { InlineNotice, PrivacyText } from "@/components/workspace";
 import { useHost, errorMessage } from "@/host/host-context";
 import { useTranslation } from "@/lib/i18n";
 import { AuthorizationSession } from "@/features/quota/authorization-session";
@@ -189,12 +189,7 @@ export function CodexImportDialog({
           </label>
         )}
         {error && (
-          <p
-            className="text-[11.5px] text-red-600 dark:text-red-400"
-            role="alert"
-          >
-            {error}
-          </p>
+          <InlineNotice tone="error">{error}</InlineNotice>
         )}
         <DialogFooter>
           <Button
@@ -407,12 +402,7 @@ export function DeviceAuthorizationDialog({
           </p>
         )}
         {(error || state.error) && (
-          <p
-            className="text-[11.5px] text-red-600 dark:text-red-400"
-            role="alert"
-          >
-            {error ?? state.error}
-          </p>
+          <InlineNotice tone="error">{error ?? state.error}</InlineNotice>
         )}
         <DialogFooter>
           <Button
@@ -503,9 +493,7 @@ export function ResetCreditsDialog({
           <p className="text-muted-foreground">{t("Loading…", "加载中…")}</p>
         )}
         {error && (
-          <p className="text-red-600" role="alert">
-            {error}
-          </p>
+          <InlineNotice tone="error">{error}</InlineNotice>
         )}
         {result && (
           <>

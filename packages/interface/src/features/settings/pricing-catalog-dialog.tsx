@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/table";
 import { SearchInput } from "@/components/search-input";
 import { ResourceFeedback } from "@/components/resource-feedback";
-import { EmptyState } from "@/components/workspace";
+import { EmptyState, InlineNotice } from "@/components/workspace";
 import { errorMessage, useHost, useHostResource } from "@/host/host-context";
 import { useTranslation } from "@/lib/i18n";
 import { formatDate } from "@/lib/display";
@@ -95,9 +95,7 @@ export function PricingCatalogDialog({ onClose }: { onClose: () => void }) {
           </PendingButton>
         </div>
         {actionError && (
-          <p role="alert" className="text-xs text-orange-600">
-            {actionError}
-          </p>
+          <InlineNotice tone="error">{actionError}</InlineNotice>
         )}
         {message && (
           <p role="status" className="text-xs text-muted-foreground">

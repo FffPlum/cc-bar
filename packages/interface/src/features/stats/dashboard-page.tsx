@@ -13,6 +13,7 @@ import type {
 } from "@ccbar/host-api/window";
 import { useHost, errorMessage } from "@/host/host-context";
 import { ResourceFeedback } from "@/components/resource-feedback";
+import { InlineNotice } from "@/components/workspace";
 import { DashboardQueryScope, useRetainedResult } from "./dashboard-query";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
@@ -498,17 +499,16 @@ export function HeatmapResource({
         <BackgroundLoadingBar />
       )}
       {heatmap.error && (
-        <p role="alert" className="p-3">
-          {errorMessage(heatmap.error)}{" "}
-          <Button
-            size="sm"
-            onClick={() => {
-              void heatmap.refetch();
-            }}
-          >
-            {t("Retry", "重试")}
-          </Button>
-        </p>
+        <InlineNotice
+          tone="error"
+          action={
+            <Button size="sm" onClick={() => void heatmap.refetch()}>
+              {t("Retry", "重试")}
+            </Button>
+          }
+        >
+          {errorMessage(heatmap.error)}
+        </InlineNotice>
       )}
       <div aria-busy={heatmap.isFetching}>
         {visibleBlocks.length > 0 && (
