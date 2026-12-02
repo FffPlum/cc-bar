@@ -4,7 +4,7 @@
 
 ## 1. 调用、校验与事件
 
-- 复用同一个 `HostAPI`：`const windowAPI = new WindowAPI(hostAPI)`。`WindowAPI.dispose()` 只拆除自己的订阅，不销毁共享 HostAPI。
+- `const windowAPI = new WindowAPI(hostAPI)` 复用传入的 `HostAPI`。`WindowAPI.dispose()` 只拆除自己的订阅。同一页面多次初始化 macOS 客户端时，各连接共用一个窗口事件接收器，请求与订阅各自独立。关闭一个连接后，其余连接继续收取事件。最后一个连接关闭时释放 SDK 安装的接收器。
 - 所有方法都有导出 DTO、输入类型和运行时 schema。响应对象拒绝未知字段；整数必须是安全整数，金额是十进制字符串，时间必须可由 `Date.parse` 解析，服务和币种 dictionary 的键也按真实集合校验。请求递归省略 `undefined`。
 - 原生入口显式检查方法、字段、枚举、ID、长度、分页和范围；所有 patch 先完整校验再同步应用，未知字段返回 `invalid_params`。凭据原文只存在于明确写操作输入，不能出现在返回、事件、错误或日志中。
 - 状态事件 domain：`usage`、`quota`、`settings`、`navigation`、`applications`、`authorizations`、`pricing`、`notifications`、`updates`、`appearance`。事件只表示失效，前端重新请求快照；系统浅深色变化通过 `appearance` 刷新 bootstrap。revision 是进程内不透明字符串。
@@ -12,7 +12,7 @@
 - `window.navigate({route})` 更新 `AppState.mainTab` 并返回最新 bootstrap；原生菜单、快捷键和侧栏移除应用后的回退通过 `navigation` 事件同步。
 - 网络失败沿用旧快照和 429 退避；旧快照不代表本轮刷新成功，必须同时读取 `refresh`。
 - PAT 导入、系统/钥匙串授权及诊断导出使用 10 分钟定向超时，更新价格并重算使用 30 分钟；额度刷新和启用账号为 2 分钟，重置次数查询为 1 分钟，其余请求沿用 HostAPI 默认 15 秒。超时仍不代表原生动作已取消。
-- 「CCBar 数据服务不可用」对应 `HostError` 的 `unavailable`。macOS 适配器在缺少 `window` 对象或重复注册事件接收器时抛出此码。发送请求时若找不到 WebKit 的 `ccbarHost` 处理器，也会抛出此码，例如在普通浏览器直接打开前端。原生端会为未提供的 `platform.*` 操作、系统无法打开的外部链接返回同一码。请求超时和连接已释放分别使用 `timeout`、`disposed`，各有对应提示。
+- 「CCBar 数据服务不可用」对应 `HostError` 的 `unavailable`。macOS 适配器在初始化时缺少 `window` 对象，或发送请求时找不到 WebKit 的 `ccbarHost` 处理器时抛出此码，例如在普通浏览器直接打开前端。原生端会为未提供的 `platform.*` 操作、系统无法打开的外部链接返回同一码。请求超时和连接已释放分别使用 `timeout`、`disposed`，各有对应提示。
 
 ## 2. 通用 DTO 与隐私
 
