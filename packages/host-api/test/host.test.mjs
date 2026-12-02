@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { HostAPI, HostError } from "../dist/index.js";
+import { HostAPI } from "../dist/index.js";
 import { createMacOSTransport } from "../dist/macos.js";
 function harness(send) {
   let listener;
@@ -70,17 +70,116 @@ test("events unsubscribe and dispose cleanly", () => {
   assert.equal(count, 1);
   api.dispose();
 });
-test("macOS adapter removes its callback and detects unavailable host", async () => {
+test("macOS adapter removes its callback and detects unavailable host", async (context) => {
+  assert.throws(() => createMacOSTransport(), { code: "unavailable" });
   globalThis.window = {};
+  context.after(() => {
+    delete globalThis.window;
+  });
   const t = createMacOSTransport();
   await assert.rejects(
     t.send({ version: 1, id: "a", method: "x", params: {} }),
     { code: "unavailable" },
   );
-  assert.throws(() => createMacOSTransport(), HostError);
   t.dispose();
   assert.equal(window.__ccbarHostReceiveEvent, undefined);
-  delete globalThis.window;
+});
+
+test("macOS clients share one receiver across SDK reloads and dispose independently", async (context) => {
+  const handler = {
+    postMessage: ({ id, method }) =>
+      Promise.resolve({ version: 1, id, result: method }),
+  };
+  globalThis.window = { webkit: { messageHandlers: { ccbarHost: handler } } };
+  context.after(() => {
+    delete globalThis.window;
+  });
+  const first = new HostAPI(createMacOSTransport());
+  const receiver = window.__ccbarHostReceiveEvent;
+  const reloaded = await import("../dist/macos.js?reload");
+  const second = new HostAPI(reloaded.createMacOSTransport());
+  assert.equal(window.__ccbarHostReceiveEvent, receiver);
+  assert.deepEqual(
+    await Promise.all([first.request("a"), second.request("b")]),
+    ["a", "b"],
+  );
+
+  const events = [];
+  first.subscribe(({ revision }) => events.push("first:" + revision));
+  second.subscribe(({ revision }) => events.push("second:" + revision));
+  const emit = (revision) =>
+    window.__ccbarHostReceiveEvent({
+      version: 1,
+      event: "state.changed",
+      revision,
+      domains: ["usage"],
+    });
+  emit("1");
+  first.dispose();
+  first.dispose();
+  emit("2");
+  assert.deepEqual(events, ["first:1", "second:1", "second:2"]);
+  await assert.rejects(first.request("closed"), { code: "disposed" });
+  assert.equal(await second.request("open"), "open");
+  assert.equal(window.__ccbarHostReceiveEvent, receiver);
+  second.dispose();
+  assert.equal(window.__ccbarHostReceiveEvent, undefined);
+
+  const reopened = createMacOSTransport();
+  reopened.subscribe(() => events.push("reopened"));
+  receiver({
+    version: 1,
+    event: "state.changed",
+    revision: "old",
+    domains: [],
+  });
+  emit("3");
+  assert.deepEqual(events, ["first:1", "second:1", "second:2", "reopened"]);
+  reopened.dispose();
+});
+
+test("macOS adapter preserves existing and replacement window callbacks", (context) => {
+  const events = [];
+  const previous = (event) => events.push("previous:" + event);
+  globalThis.window = { __ccbarHostReceiveEvent: previous };
+  context.after(() => {
+    delete globalThis.window;
+  });
+  const first = createMacOSTransport();
+  const second = createMacOSTransport();
+  first.subscribe((event) => events.push("first:" + event));
+  second.dispose();
+  window.__ccbarHostReceiveEvent("active");
+  assert.deepEqual(events.sort(), ["first:active", "previous:active"]);
+  first.dispose();
+  assert.equal(window.__ccbarHostReceiveEvent, previous);
+
+  const reopened = createMacOSTransport();
+  const replacement = () => {};
+  window.__ccbarHostReceiveEvent = replacement;
+  reopened.dispose();
+  assert.equal(window.__ccbarHostReceiveEvent, replacement);
+});
+
+test("macOS subscriptions are isolated between windows", (context) => {
+  const firstWindow = {};
+  globalThis.window = firstWindow;
+  context.after(() => {
+    delete globalThis.window;
+  });
+  const first = createMacOSTransport();
+  globalThis.window = {};
+  const second = createMacOSTransport();
+
+  const events = [];
+  first.subscribe((event) => events.push("first:" + event));
+  second.subscribe((event) => events.push("second:" + event));
+  firstWindow.__ccbarHostReceiveEvent("a");
+  first.dispose();
+  assert.equal(firstWindow.__ccbarHostReceiveEvent, undefined);
+  window.__ccbarHostReceiveEvent("b");
+  assert.deepEqual(events, ["first:a", "second:b"]);
+  second.dispose();
 });
 
 test("shared wire fixture is accepted", async () => {
