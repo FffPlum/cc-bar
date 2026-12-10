@@ -13,6 +13,7 @@ import {
   serviceDisplayName,
 } from "@/lib/display";
 import { Button } from "@/components/ui/button";
+import { InlineNotice } from "@/components/workspace";
 import {
   Popover,
   PopoverContent,
@@ -301,23 +302,31 @@ export function DashboardTable({
       {tab === "requests" ? (
         <div aria-busy={loading}>
           {error && (
-            <p role="alert" className="p-3">
-              {error}{" "}
-              {retry && (
-                <Button size="sm" variant="outline" onClick={retry}>
-                  {t("Retry", "重试")}
-                </Button>
-              )}
-              {page > 1 && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => onPageChange(1)}
-                >
-                  {t("Return to first page", "返回首页")}
-                </Button>
-              )}
-            </p>
+            <InlineNotice
+              tone="error"
+              action={
+                (retry || page > 1) && (
+                  <>
+                    {retry && (
+                      <Button size="sm" variant="outline" onClick={retry}>
+                        {t("Retry", "重试")}
+                      </Button>
+                    )}
+                    {page > 1 && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onPageChange(1)}
+                      >
+                        {t("Return to first page", "返回首页")}
+                      </Button>
+                    )}
+                  </>
+                )
+              }
+            >
+              {error}
+            </InlineNotice>
           )}
           {previousData && error && !empty && (
             <p role="status" className="px-4 py-2 text-muted-foreground">

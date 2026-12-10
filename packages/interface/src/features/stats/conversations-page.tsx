@@ -22,7 +22,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { EmptyState } from "@/components/workspace";
+import { EmptyState, InlineNotice } from "@/components/workspace";
 import { ResourceFeedback } from "@/components/resource-feedback";
 import { SearchInput } from "@/components/search-input";
 import { ServiceIcon } from "@/components/service-icon";
@@ -427,9 +427,7 @@ function ConversationDetailView({ detail }: { detail: ConversationDetail }) {
   return (
     <div className="@container flex flex-col p-5">
       {copyError && (
-        <p role="alert" className="mb-4 text-xs text-red-600">
-          {copyError}
-        </p>
+        <InlineNotice tone="error" className="mb-4">{copyError}</InlineNotice>
       )}
       <header className="space-y-3 pb-3">
         <div className="flex flex-wrap items-center gap-2">

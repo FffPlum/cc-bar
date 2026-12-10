@@ -2,6 +2,10 @@ import type { QuotaAccount } from "@ccbar/host-api/window";
 import colors from "tailwindcss/colors";
 import { cn } from "@/lib/utils";
 
+export function hasQuotaCycles(account: QuotaAccount) {
+  return ["codex", "claude", "kimi"].includes(account.service);
+}
+
 // Keep the native CodexAccount.planName mapping: service plan_type is a wire
 // value, while account.plan is already a display name and must not be remapped.
 const codexPlanNames: Record<string, string> = {

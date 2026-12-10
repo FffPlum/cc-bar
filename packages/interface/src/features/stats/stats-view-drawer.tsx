@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/select-field";
 import { Switch } from "@/components/ui/switch";
 import { PendingButton } from "@/components/pending-button";
-import { SettingsGroup, SettingsRow } from "@/components/workspace";
+import { InlineNotice, SettingsGroup, SettingsRow } from "@/components/workspace";
 import { errorMessage, useHost } from "@/host/host-context";
 import { formatDate } from "@/lib/display";
 import {
@@ -243,12 +243,7 @@ export function StatsViewDrawer({
                   </PendingButton>
                 </div>
                 {(syncError || status?.error) && (
-                  <p
-                    role="alert"
-                    className="text-[11px] text-red-600 dark:text-red-400"
-                  >
-                    {syncError || status?.error}
-                  </p>
+                  <InlineNotice tone="error">{syncError || status?.error}</InlineNotice>
                 )}
               </div>
             </SettingsGroup>
@@ -268,12 +263,7 @@ export function StatsViewDrawer({
               </SettingsRow>
             </SettingsGroup>
             {(error || hostError) && (
-              <p
-                role="alert"
-                className="text-[11.5px] text-red-600 dark:text-red-400"
-              >
-                {error || hostError}
-              </p>
+              <InlineNotice tone="error">{error || hostError}</InlineNotice>
             )}
           </div>
         </Dialog.Popup>

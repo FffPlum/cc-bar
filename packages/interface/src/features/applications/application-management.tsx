@@ -19,6 +19,7 @@ import type {
 } from "@ccbar/host-api/window";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { InlineNotice } from "@/components/workspace";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -156,12 +157,7 @@ export function ApplicationManagementFeedback({
   return (
     <>
       {(management.error || inventory?.error) && !management.plan && (
-        <p
-          role="alert"
-          className="text-[12px] text-orange-600 dark:text-orange-400"
-        >
-          {management.error ?? inventory?.error}
-        </p>
+        <InlineNotice tone="error">{management.error ?? inventory?.error}</InlineNotice>
       )}
       {operation && (
         <section
@@ -705,12 +701,7 @@ export function ApplicationOperationDialog({
             </ol>
           </details>
           {management.error && (
-            <p
-              role="alert"
-              className="text-[12px] text-orange-600 dark:text-orange-400"
-            >
-              {management.error}
-            </p>
+            <InlineNotice tone="error">{management.error}</InlineNotice>
           )}
           <AlertDialogFooter>
             <Button

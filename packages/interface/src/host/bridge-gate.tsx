@@ -38,16 +38,12 @@ export function BridgeGate({ children }: { children: ReactNode }) {
   if (error) {
     return (
       <ErrorState
-        title={t(
-          "CCBar’s data connection is unavailable",
-          "无法连接 CCBar 数据服务",
-        )}
-        message={
-          t(
-            "Reopen this window from CCBar. If it still cannot connect, restart the app.",
-            "请从 CCBar 重新打开此窗口；若仍无法连接，请重启应用。",
-          ) + `\n\n${error}`
+        title={
+          <h1>
+            {t("CCBar’s data connection is unavailable", "无法连接 CCBar 数据服务")}
+          </h1>
         }
+        message={error}
         onRetry={() => setAttempt((value) => value + 1)}
       />
     );

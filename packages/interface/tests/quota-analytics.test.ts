@@ -50,15 +50,16 @@ function account(id: string, patch: Partial<QuotaAccount> = {}): QuotaAccount {
 }
 it("filters by statistics visibility, not primary quota visibility, and deduplicates mirrors", () => {
   const accounts = [
-    account("primary", { enabled: false }),
+    account("primary", { current: true, enabled: false }),
     account("mirror", { kind: "importedCodex", current: true }),
     account("extra", { kind: "importedCodex" }),
     account("kimi", { service: "kimi", kind: "managedKimi", enabled: false }),
-    account("claude", { service: "claude" }),
+    account("claude", { service: "claude", current: true }),
+    account("placeholder", { service: "kimi", current: false }),
   ];
   expect(
     analyticsAccounts(accounts, ["codex", "kimi"]).map((item) => item.id),
-  ).toEqual(["primary", "extra"]);
+  ).toEqual(["primary", "extra", "kimi"]);
   expect(
     analyticsAccounts(accounts, ["claude"]).map((item) => item.id),
   ).toEqual(["claude"]);

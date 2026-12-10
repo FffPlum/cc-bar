@@ -1,28 +1,58 @@
 import { HostError, type Request, type Transport } from "./transport.js";
+
+type HostEventListener = (event: unknown) => void;
+// Re-evaluating the SDK in the same page must reuse the installed receiver.
+const subscribeKey = Symbol.for("@ccbar/host-api/macos/subscribe");
+type WindowReceiver = HostEventListener & {
+  [subscribeKey]?: (listener: HostEventListener) => () => void;
+};
+
 type BridgeWindow = Window & {
   webkit?: {
     messageHandlers?: {
       ccbarHost?: { postMessage(message: Request): Promise<unknown> };
     };
   };
-  __ccbarHostReceiveEvent?: (event: unknown) => void;
+  __ccbarHostReceiveEvent?: WindowReceiver;
 };
-/** One adapter owns the event callback at a time. Dispose it before creating another. */
+
+function subscribeToWindow(
+  target: BridgeWindow,
+  listener: HostEventListener,
+): () => void {
+  const previous = target.__ccbarHostReceiveEvent;
+  if (previous?.[subscribeKey]) return previous[subscribeKey](listener);
+
+  const connections = new Set<HostEventListener>();
+  function receive(event: unknown) {
+    for (const notify of [...connections]) notify(event);
+    previous?.call(target, event);
+  }
+  function subscribe(notify: HostEventListener) {
+    connections.add(notify);
+    return () => {
+      connections.delete(notify);
+      if (connections.size > 0 || target.__ccbarHostReceiveEvent !== receive)
+        return;
+      if (previous) target.__ccbarHostReceiveEvent = previous;
+      else delete target.__ccbarHostReceiveEvent;
+    };
+  }
+  target.__ccbarHostReceiveEvent = Object.assign(receive, {
+    [subscribeKey]: subscribe,
+  });
+  return subscribe(listener);
+}
+
 export function createMacOSTransport(): Transport {
   if (typeof window === "undefined")
     throw new HostError("unavailable", "macOS host is unavailable");
   const target = window as BridgeWindow;
-  if (target.__ccbarHostReceiveEvent)
-    throw new HostError(
-      "unavailable",
-      "Host event receiver is already installed",
-    );
-  const listeners = new Set<(event: unknown) => void>();
+  const listeners = new Set<HostEventListener>();
   let disposed = false;
-  const receive = (event: unknown) => {
+  const unsubscribe = subscribeToWindow(target, (event) => {
     for (const listener of [...listeners]) listener(event);
-  };
-  target.__ccbarHostReceiveEvent = receive;
+  });
   return {
     async send(request) {
       if (disposed) throw new HostError("disposed", "Transport is disposed");
@@ -42,8 +72,7 @@ export function createMacOSTransport(): Transport {
       if (disposed) return;
       disposed = true;
       listeners.clear();
-      if (target.__ccbarHostReceiveEvent === receive)
-        delete target.__ccbarHostReceiveEvent;
+      unsubscribe();
     },
   };
 }
