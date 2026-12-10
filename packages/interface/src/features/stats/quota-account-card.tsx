@@ -18,6 +18,7 @@ import { useTranslation } from "@/lib/i18n";
 import { formatDate, formatTokens, serviceDisplayName } from "@/lib/display";
 import { cn } from "@/lib/utils";
 import {
+  hasQuotaCycles,
   QuotaPlanBadge,
   quotaAccountSubtitle,
   quotaSupportsKind,
@@ -103,7 +104,11 @@ export function QuotaAccountCard({
   const restoringFocus = useRef(false);
   const fiveHourValue = matchingAnalytics(account, fiveHour);
   const weeklyValue = matchingAnalytics(account, weekly);
-  const serviceName = serviceDisplayName(account.service);
+  const hasCycles = hasQuotaCycles(account);
+  const serviceName =
+    account.service === "deepSeek"
+      ? "DeepSeek"
+      : serviceDisplayName(account.service);
   const freshest = [account, fiveHourValue?.account, weeklyValue?.account]
     .filter((candidate): candidate is QuotaAccount => candidate !== undefined)
     .reduce((latest, candidate) =>
@@ -165,10 +170,11 @@ export function QuotaAccountCard({
       (loading && fiveHourValue === undefined));
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    if (settings.appearance.resetTimeDisplay !== "relative") return;
+    if (!open || settings.appearance.resetTimeDisplay !== "relative") return;
+    setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
-  }, [settings.appearance.resetTimeDisplay]);
+  }, [open, settings.appearance.resetTimeDisplay]);
   const hasData = Boolean(
     displayAccount.snapshot ||
     fiveHourSummary ||
@@ -200,120 +206,131 @@ export function QuotaAccountCard({
       : !account.detected && !hasData
         ? t("Not signed in", "未登录")
         : null;
+  const avatar = (
+    <span
+      className="relative flex size-[42px] items-center justify-center rounded-full bg-secondary text-[20px] font-medium text-secondary-foreground"
+      aria-hidden="true"
+    >
+      {initial ?? <UserRound className="size-5" />}
+    </span>
+  );
 
   return (
     <section
       className="flex min-w-0 items-center gap-3 rounded-lg border bg-card p-3"
       aria-label={name}
     >
-      <Popover
-        open={open}
-        onOpenChange={(nextOpen, details) => {
-          setOpen(nextOpen);
-          const popup = popupRef.current;
-          if (
-            !nextOpen &&
-            details.reason === "escape-key" &&
-            popup?.contains(popup.ownerDocument.activeElement)
-          ) {
-            // Return keyboard focus without reopening on the resulting focus event.
-            restoringFocus.current = true;
-            try {
-              triggerRef.current?.focus({ preventScroll: true });
-            } finally {
-              restoringFocus.current = false;
-            }
-          }
-        }}
-        triggerId={triggerID}
-      >
-        <PopoverTrigger
-          ref={triggerRef}
-          id={triggerID}
-          openOnHover
-          delay={150}
-          closeDelay={120}
-          onFocus={(event) => {
+      {hasCycles ? (
+        <Popover
+          open={open}
+          onOpenChange={(nextOpen, details) => {
+            setOpen(nextOpen);
+            const popup = popupRef.current;
             if (
-              !restoringFocus.current &&
-              event.currentTarget.matches(":focus-visible")
-            )
-              setOpen(true);
+              !nextOpen &&
+              details.reason === "escape-key" &&
+              popup?.contains(popup.ownerDocument.activeElement)
+            ) {
+              // Return keyboard focus without reopening on the resulting focus event.
+              restoringFocus.current = true;
+              try {
+                triggerRef.current?.focus({ preventScroll: true });
+              } finally {
+                restoringFocus.current = false;
+              }
+            }
           }}
-          className="group/quota-avatar relative flex size-16 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          aria-label={`${name}. ${usageLabel}. ${t("Quota details", "额度详情")}`}
+          triggerId={triggerID}
         >
-          <QuotaAvatarRing
-            fiveHour={showFiveHour ? fiveHourUsed : undefined}
-            weekly={weeklyUsed}
-            loading={loading}
-          />
-          <span
-            className="relative flex size-[42px] items-center justify-center rounded-full bg-secondary text-[20px] font-medium text-secondary-foreground"
-            aria-hidden="true"
+          <PopoverTrigger
+            ref={triggerRef}
+            id={triggerID}
+            openOnHover
+            delay={150}
+            closeDelay={120}
+            onFocus={(event) => {
+              if (
+                !restoringFocus.current &&
+                event.currentTarget.matches(":focus-visible")
+              )
+                setOpen(true);
+            }}
+            className="group/quota-avatar relative flex size-16 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            aria-label={`${name}. ${usageLabel}. ${t("Quota details", "额度详情")}`}
           >
-            {initial ?? <UserRound className="size-5" />}
-          </span>
-        </PopoverTrigger>
-        <PopoverContent
-          ref={popupRef}
-          side="bottom"
-          align="start"
-          sideOffset={8}
-          initialFocus={false}
-          finalFocus={false}
-          className="max-h-[min(80vh,40rem)] w-[340px] max-w-[calc(100vw-24px)] overflow-y-auto bg-white p-4 text-foreground dark:bg-black"
-        >
-          <div className="space-y-1">
-            <PopoverTitle className="break-words text-[13px] font-semibold">
-              {name}
-            </PopoverTitle>
-            <p className="text-[11px] text-muted-foreground">
-              {showFiveHour
-                ? t(
-                    "Left: 5 hours · Right: weekly",
-                    "左侧：5 小时 · 右侧：周额度",
-                  )
-                : t("Ring: weekly quota", "圆环：周额度")}
-            </p>
-          </div>
-          <div className="divide-y border-t pt-3">
-            {(showFiveHour
-              ? (["fiveHour", "weekly"] as const)
-              : (["weekly"] as const)
-            ).map((kind) => (
-              <QuotaPeriodMetrics
-                key={kind}
-                account={displayAccount}
-                value={kind === "fiveHour" ? fiveHourValue : weeklyValue}
-                summary={kind === "fiveHour" ? fiveHourSummary : weeklySummary}
-                kind={kind}
-                loading={loading}
-                detailed={detailed}
-                now={now}
-              />
-            ))}
-          </div>
-          {error && (
-            <p className="text-[11px] text-muted-foreground" role="status">
-              {hasData
-                ? t(
-                    "Refresh failed. Showing saved data.",
-                    "刷新失败，显示已有数据。",
-                  )
-                : t(
-                    "Usage couldn’t be loaded. Try refreshing.",
-                    "用量暂时无法加载，请刷新重试。",
-                  )}
-            </p>
-          )}
-          {!account.detected && !hasData && !loading && !error && (
-            <p className="text-[11px] text-muted-foreground">
-              {t("Not signed in", "未登录")}
-            </p>
-          )}
-        </PopoverContent>
-      </Popover>
+            <QuotaAvatarRing
+              fiveHour={showFiveHour ? fiveHourUsed : undefined}
+              weekly={weeklyUsed}
+              loading={loading}
+            />
+            {avatar}
+          </PopoverTrigger>
+          <PopoverContent
+            ref={popupRef}
+            side="bottom"
+            align="start"
+            sideOffset={8}
+            initialFocus={false}
+            finalFocus={false}
+            className="max-h-[min(80vh,40rem)] w-[340px] max-w-[calc(100vw-24px)] overflow-y-auto bg-white p-4 text-foreground dark:bg-black"
+          >
+            <div className="space-y-1">
+              <PopoverTitle className="break-words text-[13px] font-semibold">
+                {name}
+              </PopoverTitle>
+              <p className="text-[11px] text-muted-foreground">
+                {showFiveHour
+                  ? t(
+                      "Left: 5 hours · Right: weekly",
+                      "左侧：5 小时 · 右侧：周额度",
+                    )
+                  : t("Ring: weekly quota", "圆环：周额度")}
+              </p>
+            </div>
+            <div className="divide-y border-t pt-3">
+              {(showFiveHour
+                ? (["fiveHour", "weekly"] as const)
+                : (["weekly"] as const)
+              ).map((kind) => (
+                <QuotaPeriodMetrics
+                  key={kind}
+                  account={displayAccount}
+                  value={kind === "fiveHour" ? fiveHourValue : weeklyValue}
+                  summary={
+                    kind === "fiveHour" ? fiveHourSummary : weeklySummary
+                  }
+                  kind={kind}
+                  loading={loading}
+                  detailed={detailed}
+                  now={now}
+                />
+              ))}
+            </div>
+            {error && (
+              <p className="text-[11px] text-muted-foreground" role="status">
+                {hasData
+                  ? t(
+                      "Refresh failed. Showing saved data.",
+                      "刷新失败，显示已有数据。",
+                    )
+                  : t(
+                      "Usage couldn’t be loaded. Try refreshing.",
+                      "用量暂时无法加载，请刷新重试。",
+                    )}
+              </p>
+            )}
+            {!account.detected && !hasData && !loading && !error && (
+              <p className="text-[11px] text-muted-foreground">
+                {t("Not signed in", "未登录")}
+              </p>
+            )}
+          </PopoverContent>
+        </Popover>
+      ) : (
+        <div className="flex size-16 shrink-0 items-center justify-center">
+          {avatar}
+        </div>
+      )}
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
           <h3
@@ -339,8 +356,75 @@ export function QuotaAccountCard({
             </span>
           )}
         </div>
+        <QuotaReadout account={account} />
       </div>
     </section>
+  );
+}
+
+function QuotaReadout({ account }: { account: QuotaAccount }) {
+  const t = useTranslation();
+  const textStyle = "cc-number mt-1 text-[11px]";
+  if (account.kind === "deepSeek") {
+    const balances = account.balance?.wallets.map(
+      (wallet) => wallet.displayTotal,
+    );
+    return (
+      <p className={textStyle}>
+        {t("Balance", "余额")} {balances?.length ? balances.join(" · ") : "—"}
+      </p>
+    );
+  }
+  if (account.snapshot?.unlimited)
+    return <p className={textStyle}>{t("Unlimited quota", "不限额度")}</p>;
+
+  const limits = account.snapshot?.limits.filter(
+    (limit) =>
+      limit.kind !== "fiveHour" || quotaSupportsKind(account, "fiveHour"),
+  );
+  if (!limits?.length)
+    return (
+      <p className={textStyle}>{t("Quota unavailable", "暂无额度数据")}</p>
+    );
+
+  return (
+    <div
+      className={cn(
+        textStyle,
+        "flex flex-wrap items-baseline gap-x-2 gap-y-0.5",
+      )}
+    >
+      <span className="text-muted-foreground">{t("Used", "已用")}</span>
+      {limits.map(({ id, kind, displayName, usedPercent }) => {
+        const period =
+          kind === "fiveHour"
+            ? t("5h", "5 小时")
+            : kind === "weekly"
+              ? t("Weekly", "周额度")
+              : null;
+        const label =
+          (hasQuotaCycles(account) && period) ||
+          displayName ||
+          period ||
+          t("Quota", "额度");
+        return (
+          <span
+            key={id}
+            className="inline-flex max-w-full items-baseline gap-1"
+          >
+            <span className="truncate">{label}</span>
+            <span
+              className={cn(
+                "shrink-0 font-medium",
+                quotaStatusClass(100 - usedPercent),
+              )}
+            >
+              {usedPercent.toFixed(1)}%
+            </span>
+          </span>
+        );
+      })}
+    </div>
   );
 }
 
