@@ -18,11 +18,12 @@ import { LoadingBlock } from "./dashboard-loading";
 import { QuotaAccountCard } from "./quota-account-card";
 import { QuotaDailyChart } from "./quota-daily-chart";
 import {
+  hasQuotaCycles,
   quotaAccountColors,
   quotaSupportsKind,
 } from "./quota-account-presentation";
 
-const domains = ["usage", "quota", "settings"] as const;
+const domains = ["quota", "authorizations", "settings"] as const;
 const ALL_ACCOUNTS = "__all_accounts__";
 type StandardKind = "fiveHour" | "weekly";
 
@@ -34,21 +35,24 @@ export function analyticsAccounts(
   service?: UsageService,
 ): QuotaAccount[] {
   return accounts.filter((account) => {
+    const app = account.service === "deepSeek" ? "dsh" : account.service;
+    if (service && service !== app) return false;
     if (
-      !["codex", "claude", "kimi"].includes(account.service) ||
-      !visibleServices.includes(account.service as UsageService)
+      !visibleServices.some((service) => service === app) ||
+      !account.detected
     )
       return false;
-    if (service && account.service !== service) return false;
-    if (account.kind === "managedKimi" && !account.enabled) return false;
+    if (account.kind === "primary") return account.current;
+    if (account.kind === "deepSeek") return true;
+    if (account.kind !== "importedCodex" && account.kind !== "managedKimi")
+      return false;
     return (
-      account.kind === "primary" ||
       !account.current ||
       !accounts.some(
         (primary) =>
           primary.kind === "primary" &&
           primary.service === account.service &&
-          primary.detected,
+          primary.current,
       )
     );
   });
@@ -112,8 +116,8 @@ export function QuotaAnalyticsPage({
               <EmptyState
                 title={t("No quota accounts", "暂无额度账号")}
                 description={t(
-                  "Enable usage statistics for a Codex, Claude Code or Kimi Code account.",
-                  "开启 Codex、Claude Code 或 Kimi Code 的用量统计后查看。",
+                  "Sign in to an app that provides quota or balance data and enable its usage statistics.",
+                  "登录支持额度或余额查询的应用，并开启该应用的用量统计。",
                 )}
               />
             )
@@ -136,8 +140,9 @@ function AnalyticsCollection({
   const client = useQueryClient();
   const selected = accounts.find((account) => account.id === selectedID);
   const displayed = selected ? [selected] : accounts;
+  const cycleAccounts = displayed.filter(hasQuotaCycles);
   const colors = quotaAccountColors(accounts);
-  const requests = displayed.flatMap((account) => {
+  const requests = cycleAccounts.flatMap((account) => {
     // Weekly history also supplies daily estimates when the current snapshot
     // does not yet contain a weekly window. Never invent a missing 5H window.
     const periods: StandardKind[] = quotaSupportsKind(account, "fiveHour")
@@ -239,7 +244,11 @@ function AnalyticsCollection({
               fiveHour={fiveHour?.data}
               weekly={weekly?.data}
               color={colors.get(account.id)!}
-              loading={Boolean(fiveHour?.isFetching || weekly?.isFetching)}
+              loading={Boolean(
+                account.refresh.inFlight ||
+                fiveHour?.isFetching ||
+                weekly?.isFetching,
+              )}
               error={Boolean(
                 fiveHour?.isError || weekly?.isError || account.refresh.failed,
               )}
@@ -248,26 +257,28 @@ function AnalyticsCollection({
           );
         })}
       </section>
-      <QuotaDailyChart
-        rows={displayed.map((account) => {
-          const weekly = queryFor(account.id, "weekly");
-          return {
-            account,
-            points: weekly?.data?.dailyUsage.points ?? [],
-            color: colors.get(account.id)!,
-            unavailable: weekly?.data?.dailyUsage.state === "unavailable",
-            loading:
-              weekly?.isFetching ||
-              weekly?.data?.dailyUsage.state === "loading",
-            error:
-              weekly?.isError ||
-              (weekly?.data?.dailyUsage.state === "unavailable" &&
-                weekly.data.dailyUsage.points.some(
-                  (point) => point.estimatedUsedPercent !== null,
-                )),
-          };
-        })}
-      />
+      {cycleAccounts.length > 0 && (
+        <QuotaDailyChart
+          rows={cycleAccounts.map((account) => {
+            const weekly = queryFor(account.id, "weekly");
+            return {
+              account,
+              points: weekly?.data?.dailyUsage.points ?? [],
+              color: colors.get(account.id)!,
+              unavailable: weekly?.data?.dailyUsage.state === "unavailable",
+              loading:
+                weekly?.isFetching ||
+                weekly?.data?.dailyUsage.state === "loading",
+              error:
+                weekly?.isError ||
+                (weekly?.data?.dailyUsage.state === "unavailable" &&
+                  weekly.data.dailyUsage.points.some(
+                    (point) => point.estimatedUsedPercent !== null,
+                  )),
+            };
+          })}
+        />
+      )}
     </div>
   );
 }
